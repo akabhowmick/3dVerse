@@ -11,6 +11,9 @@ import { Shipping } from "../Shipping/Shipping";
 import { Payment } from "../Payment/Payment";
 import Review from "../Review/Review";
 import type { CaptureSummary } from "../../../../shared/pricing";
+import { useCartContext } from "../../../providers/CartProvider";
+import { useUserContext } from "../../../providers/UserProvider";
+import { buildOrderEmail, sendOrderEmail } from "../../../utils/orderEmail";
 import { PageHero } from "../../PageHero/PageHero";
 
 const steps = ["Shipping address", "Payment details", "Review your order"];
@@ -22,15 +25,25 @@ export default function Checkout() {
   // the capture function's response and never from anything computed
   // client-side.
   const [orderSummary, setOrderSummary] = React.useState<CaptureSummary | null>(null);
+  const [orderEmailed, setOrderEmailed] = React.useState(false);
+  const { cartItems } = useCartContext();
+  const { user, order } = useUserContext();
+
+  // Emails the shop the moment payment is captured, so an order is never
+  // lost because the customer closed the tab before the review step.
+  const handleCaptureSuccess = async (summary: CaptureSummary) => {
+    setOrderSummary(summary);
+    setOrderEmailed(await sendOrderEmail(buildOrderEmail({ user, order, cartItems, summary })));
+  };
 
   function getStepContent(step: number) {
     switch (step) {
       case 0:
         return <Shipping handleNext={handleNext} />;
       case 1:
-        return <Payment handleNext={handleNext} onCaptureSuccess={setOrderSummary} />;
+        return <Payment handleNext={handleNext} onCaptureSuccess={handleCaptureSuccess} />;
       case 2:
-        return <Review orderSummary={orderSummary} />;
+        return <Review orderSummary={orderSummary} orderEmailed={orderEmailed} />;
       default:
         throw new Error("Unknown step");
     }

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import Typography from "@mui/material/Typography";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
@@ -8,11 +9,17 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { useCartContext } from "../../../providers/CartProvider";
 import { useUserContext } from "../../../providers/UserProvider";
-import { Product } from "../../../Types/interfaces";
 import { orderReviewFormId, uploadImagePage } from "../../../utils/config";
+import { buildOrderEmail } from "../../../utils/orderEmail";
 import { centsToDollarString, type CaptureSummary } from "../../../../shared/pricing";
 
-export default function Review({ orderSummary }: { orderSummary: CaptureSummary | null }) {
+export default function Review({
+  orderSummary,
+  orderEmailed,
+}: {
+  orderSummary: CaptureSummary | null;
+  orderEmailed: boolean;
+}) {
   const { cartItems, clearCart } = useCartContext();
   const { user, order } = useUserContext();
 
@@ -32,38 +39,9 @@ export default function Review({ orderSummary }: { orderSummary: CaptureSummary 
     user?.zipCode || "",
   ];
 
-  const infoForSeller = [
-    { name: "_template", value: "table" },
-    { name: "_subject", value: `Order Summary for Print#DVerse Order N. - ${order}!` },
-    { name: "Email-Address", value: user?.email || "" },
-    { name: "Phone-Number", value: user?.phone || "" },
-    { name: "Order-Number", value: order },
-    { name: "Shipping-Address", value: addresses.join(", ") },
-    { name: "Total-Cost", value: "$" + totalDisplay },
-    { name: "_next", value: uploadImagePage },
-  ];
-
-  const FormSubmitIoInputs = infoForSeller.map(({ name, value }) => (
-    <input type="hidden" key={name} name={name} value={value} />
-  ));
-
-  const productToString = (product: Product) => {
-    let result = `Product Name: ${product.name}\n`;
-    result += `Quantity: ${product.quantity}\n`;
-    if (product.requiredCustomizations) {
-      result += "Required Customizations:\n";
-      product.requiredCustomizations.forEach((customization) => {
-        result += `${customization.key}: ${customization.value}\n`;
-      });
-    }
-    if (product.customerChoices) {
-      result += "Customer Choices:\n";
-      product.customerChoices.forEach((choice) => {
-        result += `${choice.name}: ${choice.value}\n`;
-      });
-    }
-    return result;
-  };
+  const orderEmail: Record<string, string> = orderSummary
+    ? { ...buildOrderEmail({ user, order, cartItems, summary: orderSummary }), _next: uploadImagePage }
+    : {};
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -130,29 +108,29 @@ export default function Review({ orderSummary }: { orderSummary: CaptureSummary 
       </Grid>
 
       <Box>
-        <form action={orderReviewFormId} method="POST" onSubmit={handleSubmit}>
-          <input type="hidden" name="_cc" value={user?.email || ""} />
-          <input
-            type="text"
-            name="_honey"
-            style={{ display: "none" }}
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-          />
-          {FormSubmitIoInputs}
-          {(cartItems || []).map((product) => (
-            <input
-              key={product.id}
-              type="hidden"
-              name={`${product.name} - Order Specifics`}
-              value={productToString(product)}
-            />
-          ))}
-          <Button fullWidth type="submit" variant="contained" color="primary">
+        {orderEmailed ? (
+          <Button component={Link} to="/upload-image" fullWidth variant="contained" color="primary">
             <Typography>Upload Images and Personalizations!</Typography>
           </Button>
-        </form>
+        ) : (
+          // Fallback for when the automatic order email didn't go through.
+          <form action={orderReviewFormId} method="POST" onSubmit={handleSubmit}>
+            <input
+              type="text"
+              name="_honey"
+              style={{ display: "none" }}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+            />
+            {Object.entries(orderEmail).map(([name, value]) => (
+              <input type="hidden" key={name} name={name} value={value} />
+            ))}
+            <Button fullWidth type="submit" variant="contained" color="primary">
+              <Typography>Upload Images and Personalizations!</Typography>
+            </Button>
+          </form>
+        )}
       </Box>
     </React.Fragment>
   );
