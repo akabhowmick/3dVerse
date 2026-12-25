@@ -89,7 +89,6 @@ Manual 360px/1440px flow check: all 8 routes (home, category, product detail, ca
   Performance is at or above the pre-revision baseline on the same machine but still under 90: LCP (~3.5s) is the video poster / first gallery image, which can't be discovered until the 800KB JS bundle runs. Route-level code splitting (lazy-load checkout/MUI/PayPal) is the likely fix; not attempted here.
 
 ### Open questions
-- Real made-to-order turnaround for the product page copy (currently the brief's placeholder "3-5 business days"; TODO in `SingleProduct.tsx`).
 - Which two categories are best sellers for the cart-drawer empty state (currently Replica Houses / Miscellaneous, chosen arbitrarily; TODO in `CartDrawer.tsx`).
 - Variant label typo "Large Mode (12in)" comes from `shared/pricing.ts` (out of scope for a visual phase).
 
@@ -98,7 +97,7 @@ Review, then open the PR (explicit go-ahead only).
 
 ## Legal pages
 
-**Status: implemented, pushed to origin, no PR yet** (branch `feature/legal-pages`, stacked on `phase-4/premium-redesign`). Merge order: Phase 3 → Phase 4 → this.
+**Status: implemented, PR #3 open** (branch `feature/legal-pages`, stacked on `phase-4/premium-redesign`). Merge order: Phase 3 → Phase 4 → this.
 
 - `/privacy`, `/terms`, `/shipping-returns` (`src/Pages/Legal/`), sharing one layout with an "On this page" list. Linked from the footer (bottom bar; Shipping & Returns also under Help), under the contact and photo-upload forms, and on the checkout payment step ("By paying, you agree to...", including the no-returns policy).
 - Written from what the code actually does: the three FormSubmit forms, PayPal via Netlify Functions, the localStorage cart, Netlify hosting logs, no analytics/trackers. The shipping fee is read from `shared/pricing.ts`, so it can't drift. Lead times and the return/replacement policy come from the existing product copy.
@@ -111,13 +110,26 @@ These are drafts, not legal advice; worth a lawyer's read. Decisions that had no
 - Finished pieces may be shared on the site/social media unless the customer asks otherwise.
 - Pricing errors: we contact the customer first; they can cancel for a full refund.
 - Full refund if we can't make the order or decline the content.
-- Production times as written (houses: several days to a few weeks; card holders: 7–10 business days; keychains: as soon as possible). This contradicts the product page's placeholder "Ships in 3-5 business days" — one of them has to change.
+- Production times as written (houses: several days to a few weeks; card holders: 7–10 business days; keychains: as soon as possible).
+
+## Fixes after the legal pages (2026-12-25)
+
+**Status: on `feature/legal-pages`, part of PR #3, which now carries Phases 3 and 4, the legal pages and these fixes.** Merging PR #3 ships everything.
+
+- Merged the Phase 3 branch's last commits (Netlify secrets-scan setting, FormSubmit `_template`).
+- Cart quantity stops at the server's limit of 25; going past it used to show a $0.00 total. Saved carts above the limit are brought down to it.
+- The order email now sends as soon as payment is captured (FormSubmit's AJAX endpoint). If that fails, the review step falls back to the old form. **Not yet tested against the real FormSubmit service.**
+- Product page: removed the unsourced "Ships in 3-5 business days" line; it links to the production times on `/shipping-returns` instead.
+- Dependencies updated: `npm audit` reports 0 vulnerabilities.
+- First automated tests (`npm test`): cart limits, order email, checkout email flow, and the payment functions against a fake PayPal.
+
+### Blocked on PayPal account access
+Neither production nor the PR preview has the PayPal variables set in Netlify: the client ID is undefined in both bundles and the preview's functions fail on startup. See "Remaining steps" under Phase 3.
 
 ## Not yet started / unscoped
-- 6 high-severity npm advisories (brace-expansion, js-yaml, nanoid, postcss, react-router), newly disclosed since Phase 2 — needs a dependency pass.
 - Server-side order persistence (orders currently exist only as FormSubmit emails and in the PayPal dashboard).
 - Full WCAG 2.1 AA pass beyond Phase 2 scope; further security hardening.
 - Final launch-checklist pass on the deployed site.
 
 ## Merge order
-Phases 1 and 2 are on `main` (PRs #1, #2). Phase 4 is stacked on Phase 3, and `feature/legal-pages` on Phase 4, so the order is Phase 3 → Phase 4 → legal pages.
+Phases 1 and 2 are on `main` (PRs #1, #2). Everything else is in PR #3 (`feature/legal-pages`); no separate Phase 3 or Phase 4 PR is needed.

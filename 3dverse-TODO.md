@@ -19,7 +19,7 @@ Tracks outstanding work. Update as items land.
       matches convention (`3dverse-TODO.md`, `3dverse-phase-4-design.md`,
       and every prior phase doc have always stayed untracked, never
       committed). Left as an untracked local file.
-- [ ] Open Phase 3 PR (explicit go-ahead only)
+- [x] Phase 3 PR: covered by PR #3
 
 ## Blocked on client / external
 - [ ] FormSubmit token swap in `src/utils/config.ts`: requires one manual
@@ -46,13 +46,13 @@ Tracks outstanding work. Update as items land.
 - [ ] Lighthouse performance 90+ on mobile: currently 88-89 (Home) and 85
       (product page) locally, A11y/BP 100, CLS 0. Gap is JS-gated LCP;
       try route-level code splitting
-- [ ] Confirm real made-to-order turnaround time for the product page copy
+- [x] Confirm real made-to-order turnaround time for the product page copy
       (agent left a TODO comment in `SingleProduct.tsx`; "3-5 business
       days" is the design brief's placeholder, not sourced)
 - [ ] Confirm "two best-selling categories" for the cart drawer empty
       state — agent linked Miscellaneous / Replica Houses arbitrarily
       (TODO comment in `CartDrawer.tsx`, no sales data available to rank)
-- [ ] Open Phase 4 PR (explicit go-ahead only)
+- [x] Phase 4 PR: covered by PR #3
 
 ## Legal pages
 - [x] Privacy Policy, Terms of Service, Shipping & Returns pages
@@ -61,12 +61,14 @@ Tracks outstanding work. Update as items land.
       `MODERNIZATION_STATUS.md` (governing law, no data selling,
       portfolio use, pricing-error and refund terms, production times)
 - [ ] Optional: lawyer review before launch
-- [ ] Resolve the "Ships in 3-5 business days" product-page placeholder
+- [x] Resolve the "Ships in 3-5 business days" product-page placeholder
       vs. the production times on the Shipping & Returns page
-- [ ] Open PR after Phase 3 and Phase 4 merge (explicit go-ahead only)
+- [x] PR #3 open (carries Phases 3, 4 and legal pages)
+- [ ] Confirm the automatic order email arrives via FormSubmit (with the
+      sandbox purchase)
 
 ## Later / unscoped
-- [ ] 6 high-severity npm advisories (brace-expansion, js-yaml, nanoid,
+- [x] 6 high-severity npm advisories (brace-expansion, js-yaml, nanoid,
       postcss, react-router), deferred from Phase 3, batch into a
       dependency pass
 - [ ] Server-side order persistence (launch checklist Tier 3: orders
