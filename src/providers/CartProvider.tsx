@@ -6,6 +6,7 @@ import {
   calculateOrderTotal,
   defaultSkuIdForProduct,
   getCatalogItem,
+  MAX_QUANTITY_PER_ITEM,
   productIdForSkuId,
 } from "../../shared/pricing";
 
@@ -57,7 +58,7 @@ const rebuildTrustedCartItem = (stored: unknown, catalog: Product[]): Product | 
   return {
     ...catalogProduct,
     id,
-    quantity,
+    quantity: Math.min(Math.floor(quantity), MAX_QUANTITY_PER_ITEM),
     skuId,
     price: skuEntry.unitPriceCents / 100,
     customerChoices,
@@ -192,9 +193,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     let announcementMessage = "";
     const updatedCartItems: Product[] = cartItems.map((item) => {
       if (item.id === id) {
-        const updatedQuantity = item.quantity + changeAmount;
-        const finalQuantity = updatedQuantity > 0 ? updatedQuantity : item.quantity;
-        announcementMessage = `${changeType === "addOne" ? "Increased" : "Decreased"} quantity of ${item.name} to ${finalQuantity}`;
+        // Same cap the server enforces; going past it would make the order
+        // unpriceable.
+        const finalQuantity = Math.min(
+          Math.max(item.quantity + changeAmount, 1),
+          MAX_QUANTITY_PER_ITEM
+        );
+        announcementMessage =
+          finalQuantity === item.quantity
+            ? `Quantity of ${item.name} is ${finalQuantity}`
+            : `${changeType === "addOne" ? "Increased" : "Decreased"} quantity of ${item.name} to ${finalQuantity}`;
         return {
           ...item,
           quantity: finalQuantity,

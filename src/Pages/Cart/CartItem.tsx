@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useCartContext } from "../../providers/CartProvider";
 import { faMinus, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { Product } from "../../Types/interfaces";
+import { MAX_QUANTITY_PER_ITEM } from "../../../shared/pricing";
 
 export const CartItem = ({ cartItem }: { cartItem: Product }) => {
   const { removeFromCart, changeItemQuantity, changeItemCustomization, changeItemVariant } =
@@ -135,6 +136,7 @@ export const CartItem = ({ cartItem }: { cartItem: Product }) => {
               type="button"
               className="qty-btn"
               onClick={() => changeItemQuantity(id, "addOne")}
+              disabled={quantity >= MAX_QUANTITY_PER_ITEM}
               aria-label={`Increase quantity of ${name}`}
             >
               <FontAwesomeIcon icon={faPlus} aria-hidden="true" />
