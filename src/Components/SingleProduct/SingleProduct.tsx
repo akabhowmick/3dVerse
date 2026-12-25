@@ -233,14 +233,9 @@ export const SingleProduct = ({
               and copy below it, and stays pinned in view on desktop. */}
           <div className="pdp-buy-box">
             {cartBtn}
-            {/* TODO: confirm the real production/turnaround time with the
-                shop owner. "3-5 business days" is a placeholder from the
-                design brief, not a sourced figure -- nothing in this
-                codebase states an actual lead time for made-to-order
-                pieces. */}
             <p className="made-to-order-note">
               <FontAwesomeIcon icon={faTruckFast} aria-hidden="true" />
-              Made to order. Ships in 3-5 business days.
+              Made to order. <a href="/shipping-returns">See production times</a>
             </p>
           </div>
 
