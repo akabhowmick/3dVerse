@@ -55,7 +55,6 @@ export interface CaptureSummary extends OrderTotal {
 const CURRENCY = "USD";
 const NY_SALES_TAX_RATE = 0.0875;
 const FLAT_SHIPPING_CENTS = 500;
-const TEST_SKU_ID = "99";
 
 // Per-item and per-order caps guard against absurd totals (e.g. an attacker
 // submitting the same sku thousands of times to bypass the per-item cap by
@@ -109,13 +108,6 @@ export const productCatalog: CatalogProduct[] = [
       { skuId: "4-pack-200", label: 200, unitPriceCents: 15000 },
       { skuId: "4-pack-500", label: 500, unitPriceCents: 25000 },
     ],
-  },
-  // TEMPORARY: a 1-cent item for testing a real payment. Remove after the test.
-  {
-    productId: TEST_SKU_ID,
-    name: "Checkout Test - Do Not Buy",
-    variantKind: "single",
-    variants: [{ skuId: TEST_SKU_ID, label: "Checkout Test - Do Not Buy", unitPriceCents: 1 }],
   },
 ];
 
@@ -198,9 +190,7 @@ export function calculateOrderTotal(items: OrderItemInput[]): OrderTotal {
 
   const subtotalCents = lineItems.reduce((sum, item) => sum + item.lineTotalCents, 0);
   const taxCents = Math.round(subtotalCents * NY_SALES_TAX_RATE);
-  // Nothing ships when the order is only the test item, so it costs 1 cent.
-  const hasRealItem = lineItems.some((item) => item.id !== TEST_SKU_ID);
-  const shippingCents = hasRealItem ? FLAT_SHIPPING_CENTS : 0;
+  const shippingCents = lineItems.length > 0 ? FLAT_SHIPPING_CENTS : 0;
   const totalCents = subtotalCents + taxCents + shippingCents;
 
   return {
