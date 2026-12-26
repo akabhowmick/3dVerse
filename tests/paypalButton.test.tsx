@@ -26,7 +26,7 @@ test("the payment step loads PayPal's script once and leaves it in place", async
 
   render(
     <CartProvider>
-      <Payment handleNext={vi.fn()} onCaptureSuccess={vi.fn()} />
+      <Payment handleBack={vi.fn()} onCaptureSuccess={vi.fn()} />
     </CartProvider>
   );
   await vi.waitFor(() => expect(added.length).toBeGreaterThan(0));

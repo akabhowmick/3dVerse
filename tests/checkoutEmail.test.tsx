@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import { calculateOrderTotal } from "../shared/pricing";
 import Checkout from "../src/Components/CheckoutProcess/Checkout/Checkout";
+import { UploadImageForm } from "../src/Pages/UploadImage/UploadImage";
 import { CartProvider } from "../src/providers/CartProvider";
 import { UserProvider } from "../src/providers/UserProvider";
 
@@ -15,41 +16,39 @@ vi.mock("../src/Components/CheckoutProcess/Shipping/Shipping", () => ({
   ),
 }));
 vi.mock("../src/Components/CheckoutProcess/Payment/Payment", () => ({
-  Payment: ({
-    handleNext,
-    onCaptureSuccess,
-  }: {
-    handleNext: () => void;
-    onCaptureSuccess: (summary: unknown) => void;
-  }) => (
-    <>
-      <button
-        onClick={() =>
-          onCaptureSuccess({
-            orderId: "PAYPAL-1",
-            status: "COMPLETED",
-            ...calculateOrderTotal([{ id: "3", quantity: 1 }]),
-          })
-        }
-      >
-        pay
-      </button>
-      <button onClick={handleNext}>continue</button>
-    </>
+  Payment: ({ onCaptureSuccess }: { onCaptureSuccess: (summary: unknown) => void }) => (
+    <button
+      onClick={() =>
+        onCaptureSuccess({
+          orderId: "PAYPAL-1",
+          status: "COMPLETED",
+          ...calculateOrderTotal([{ id: "3", quantity: 1 }]),
+        })
+      }
+    >
+      pay
+    </button>
   ),
 }));
+
+const CART_KEY = "3dPrintVerseCart";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
 
-const payFor = (emailAccepted: boolean) => {
-  const fetchSpy = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
-    async () => new Response(JSON.stringify({ success: String(emailAccepted) }))
-  );
-  vi.stubGlobal("fetch", fetchSpy);
-  localStorage.setItem("3dPrintVerseCart", JSON.stringify([{ id: 3, skuId: "3", quantity: 1 }]));
+const stubEmail = (...accepted: boolean[]) => {
+  const bodies: BodyInit[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    bodies.push(init.body as BodyInit);
+    return new Response(JSON.stringify({ success: String(accepted[bodies.length - 1]) }));
+  });
+  return bodies;
+};
+
+const startCheckout = () => {
+  localStorage.setItem(CART_KEY, JSON.stringify([{ id: 3, skuId: "3", quantity: 1 }]));
   render(
     <MemoryRouter>
       <UserProvider>
@@ -60,34 +59,99 @@ const payFor = (emailAccepted: boolean) => {
     </MemoryRouter>
   );
   fireEvent.click(screen.getByText("address done"));
-  fireEvent.click(screen.getByText("pay"));
-  return fetchSpy;
 };
 
-test("the shop is emailed as soon as payment succeeds, with no further clicks", async () => {
-  const fetchSpy = payFor(true);
+const addPhoto = (file = new File(["front"], "front.jpg", { type: "image/jpeg" })) =>
+  fireEvent.change(screen.getByLabelText(/photos or logo/i), { target: { files: [file] } });
 
-  await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-  const [url, init] = fetchSpy.mock.calls[0];
-  expect(url).toContain("formsubmit.co/ajax/");
-  expect(JSON.parse(String(init.body))["PayPal-Order-ID"]).toBe("PAYPAL-1");
+const pay = () => {
+  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+  fireEvent.click(screen.getByText("pay"));
+};
+
+test("photos chosen before paying are sent with the order, with no further clicks", async () => {
+  const bodies = stubEmail(true);
+  startCheckout();
+  addPhoto();
+  pay();
+
+  await screen.findByRole("heading", { name: /order confirmed/i });
+  expect(bodies).toHaveLength(1);
+  expect(((bodies[0] as FormData).get("Photo-1") as File).name).toBe("front.jpg");
 });
 
-test("once emailed, the review step only links to the upload page", async () => {
-  payFor(true);
-  fireEvent.click(screen.getByText("continue"));
+test("a photo that can't be sent is refused before payment", () => {
+  startCheckout();
+  addPhoto(new File(["x"], "plans.pdf", { type: "application/pdf" }));
 
-  const link = await screen.findByRole("link", { name: /upload images/i });
-  expect(link.getAttribute("href")).toBe("/upload-image");
-  expect(document.querySelector("form")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toMatch(/PNG or JPEG/);
+  expect(screen.queryByText("front.jpg")).toBeNull();
 });
 
-test("if the email fails, the customer can still send the order from the review step", async () => {
-  const fetchSpy = payFor(false);
-  await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
-  fireEvent.click(screen.getByText("continue"));
+test("customers see the allowed file types and sizes before choosing a photo", () => {
+  startCheckout();
 
-  expect(await screen.findByRole("button", { name: /upload images/i })).toBeTruthy();
+  const input = screen.getByLabelText(/photos or logo/i);
+  const rules = document.getElementById(input.getAttribute("aria-describedby") ?? "");
+  expect(rules?.textContent).toMatch(/JPEG.*PNG/);
+  expect(rules?.textContent).toMatch(/9 MB/);
+  expect(rules?.textContent).toMatch(/5 photos/);
+});
+
+test("the cart is emptied once the order is paid", async () => {
+  stubEmail(true);
+  startCheckout();
+  pay();
+
+  await screen.findByRole("heading", { name: /order confirmed/i });
+  expect(localStorage.getItem(CART_KEY)).toBeNull();
+  expect(screen.getByText("Business Card Holder")).toBeTruthy();
+});
+
+test("if the photos fail to send, the customer gets an upload link that knows the order", async () => {
+  stubEmail(false, true);
+  startCheckout();
+  addPhoto();
+  pay();
+
+  const link = await screen.findByRole("link", { name: /upload your photos/i });
+  expect(link.getAttribute("href")).toMatch(/^\/upload-image\?order=[0-9a-f-]{36}$/);
+});
+
+test("if every email fails, the customer can still send the order details", async () => {
+  stubEmail(false, false);
+  startCheckout();
+  pay();
+
+  await waitFor(() => screen.getByRole("button", { name: /send my order details/i }));
   const field = document.querySelector<HTMLInputElement>('input[name="PayPal-Order-ID"]');
   expect(field?.value).toBe("PAYPAL-1");
+});
+
+test("the upload page refuses a photo that is too large to send", () => {
+  render(
+    <MemoryRouter>
+      <UserProvider>
+        <UploadImageForm />
+      </UserProvider>
+    </MemoryRouter>
+  );
+  const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
+  Object.defineProperty(big, "size", { value: 12_000_000 });
+  const input = screen.getByLabelText(/image for customization/i) as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [big] } });
+
+  expect(input.validationMessage).toMatch(/9 MB/);
+});
+
+test("the upload page fills in the order number from the link", () => {
+  render(
+    <MemoryRouter initialEntries={["/upload-image?order=ORDER-1"]}>
+      <UserProvider>
+        <UploadImageForm />
+      </UserProvider>
+    </MemoryRouter>
+  );
+
+  expect((screen.getByLabelText("Order Number") as HTMLInputElement).value).toBe("ORDER-1");
 });

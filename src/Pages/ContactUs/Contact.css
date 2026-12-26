@@ -138,6 +138,12 @@
   font-size: 0.9rem;
 }
 
+.file-requirements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 @media (max-width: 56.25em) {
   .form-layout {
     grid-template-columns: minmax(0, 1fr);

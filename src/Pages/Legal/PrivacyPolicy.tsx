@@ -36,8 +36,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Checkout:</strong> your name, email address, phone number and shipping address,
-            the items in your order and any personalization (such as colors and lettering), and an
-            order number we create.
+            the items in your order and any personalization (such as colors and lettering), any
+            photos, logos or notes you add, and an order number we create.
           </li>
           <li>
             <strong>Photo upload:</strong> your name, email address, phone number, order number,

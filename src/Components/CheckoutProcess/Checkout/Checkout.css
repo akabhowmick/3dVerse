@@ -2,13 +2,39 @@
   max-width: min(680px, 100%);
 }
 
-.paypal-buttons,
-#order-number {
+.paypal-buttons {
   text-align: center;
 }
 
-#order-number {
-  padding: 1rem;
+.checkout-photos {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.checkout-photos-problem {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.checkout-photos-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-photos-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.checkout-photos-list span:first-child,
+.checkout-order-number {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .payment-info {

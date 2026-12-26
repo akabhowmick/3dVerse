@@ -1,20 +1,26 @@
 import "../ContactUs/Contact.css";
 import { imageUploadFormId, thankYouPage } from "../../utils/config";
-import { useEffect } from "react";
-import { useCartContext } from "../../providers/CartProvider";
+import { useSearchParams } from "react-router-dom";
+import { useUserContext } from "../../providers/UserProvider";
 import { PageHero } from "../../Components/PageHero/PageHero";
+import { PhotoRequirements } from "../../Components/PhotoRequirements/PhotoRequirements";
+import { photoAccept, photoProblem } from "../../utils/photos";
 import { fullDetailedDetails } from "../../utils/HelpfulText";
 
 const photoGuidelines =
   fullDetailedDetails.find((group) => group.title === "Photo guidelines")?.items ?? [];
 
 export const UploadImageForm = () => {
-  const { setCart } = useCartContext();
+  const [searchParams] = useSearchParams();
+  const { user } = useUserContext();
 
-  useEffect(() => {
-    setCart([]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Customers arriving from their order confirmation don't retype anything.
+  const knownValues: Record<string, string> = {
+    from_name: `${user.firstName} ${user.lastName}`.trim(),
+    reply_to: user.email,
+    phone_number: user.phone,
+    order_number: searchParams.get("order") ?? "",
+  };
 
   const contactFormInput: {
     name: string;
@@ -46,6 +52,7 @@ export const UploadImageForm = () => {
           type={type}
           autoComplete={autoComplete}
           inputMode={inputMode}
+          defaultValue={knownValues[label]}
           placeholder={`Your ${name.toLowerCase()}`}
           required
         />
@@ -105,18 +112,21 @@ export const UploadImageForm = () => {
             </div>
             <div className="field form-grid-full">
               <label htmlFor="Image-for-Customization">Image for customization</label>
+              <PhotoRequirements id="image-hint" maxPhotos={1} />
               <input
                 id="Image-for-Customization"
                 className="file-input"
                 type="file"
                 name="Image-for-Customization"
-                accept="image/png, image/jpeg"
+                accept={photoAccept}
                 aria-describedby="image-hint"
+                onChange={(event) => {
+                  const input = event.target;
+                  input.setCustomValidity(photoProblem(Array.from(input.files ?? [])) ?? "");
+                  input.reportValidity();
+                }}
                 required
               />
-              <p className="file-input-hint" id="image-hint">
-                PNG or JPEG.
-              </p>
             </div>
           </div>
           <button id="contact-submit-btn" type="submit" className="btn-primary form-submit">
