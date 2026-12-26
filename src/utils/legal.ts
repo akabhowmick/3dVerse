@@ -19,6 +19,7 @@ export const legalLinks: KeyValueStringPairs[] = [
 export const thirdPartyPolicies = {
   paypal: "https://www.paypal.com/us/legalhub/paypal/privacy-full",
   netlify: "https://www.netlify.com/privacy/",
+  resend: "https://resend.com/legal/privacy-policy",
   formSubmit: "https://formsubmit.co/privacy.pdf",
   google: "https://policies.google.com/privacy",
 };

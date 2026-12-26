@@ -8,11 +8,11 @@ const photo = (megabytes: number, type = "image/jpeg") => {
 };
 
 test("accepts photos within the limits", () => {
-  expect(photoProblem([photo(4), photo(5)])).toBeNull();
+  expect(photoProblem([photo(8), photo(8.5)])).toBeNull();
 });
 
-test("rejects photos that are too large together, even if each one is fine", () => {
-  expect(photoProblem([photo(4), photo(5.1)])).toMatch(/9 MB/);
+test("rejects a photo that is too large", () => {
+  expect(photoProblem([photo(1), photo(9.1)])).toMatch(/9 MB/);
 });
 
 test("rejects files that aren't PNG or JPEG", () => {

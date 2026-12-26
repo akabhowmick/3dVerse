@@ -3,6 +3,7 @@ import { Button, Typography } from "@mui/material";
 import "../../../Pages/ContactUs/Contact.css";
 import { companyEmail } from "../../../utils/config";
 import { PhotoRequirements } from "../../PhotoRequirements/PhotoRequirements";
+import { preparePhoto } from "../../../utils/preparePhoto";
 import { MAX_PHOTOS, photoAccept, photoProblem } from "../../../utils/photos";
 
 export const Photos = ({
@@ -19,15 +20,24 @@ export const Photos = ({
   handleNext: () => void;
 }) => {
   const [problem, setProblem] = useState<string | null>(null);
+  const [isPreparing, setIsPreparing] = useState(false);
 
   // New picks are added to the earlier ones; a pick that breaks a limit is
   // refused whole, so what's listed is always safe to send.
-  const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextPhotos = [...photos, ...Array.from(event.target.files ?? [])];
+  const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
     event.target.value = "";
-    const nextProblem = photoProblem(nextPhotos);
+    const nextProblem = photoProblem([...photos, ...picked]);
     setProblem(nextProblem);
-    if (!nextProblem) onPhotosChange(nextPhotos);
+    if (nextProblem) return;
+
+    setIsPreparing(true);
+    try {
+      onPhotosChange([...photos, ...(await Promise.all(picked.map(preparePhoto)))]);
+    } catch {
+      setProblem("We couldn't read that photo. Please try a different file.");
+    }
+    setIsPreparing(false);
   };
 
   const removePhoto = (index: number) => {
@@ -54,6 +64,7 @@ export const Photos = ({
           type="file"
           accept={photoAccept}
           multiple
+          disabled={isPreparing}
           aria-describedby="checkout-photos-hint"
           onChange={handleFiles}
         />
@@ -92,8 +103,18 @@ export const Photos = ({
         />
       </div>
 
-      <Button fullWidth variant="contained" color="primary" onClick={handleNext}>
-        {photos.length > 0 ? "Continue to payment" : "Continue without photos"}
+      <Button
+        fullWidth
+        variant="contained"
+        color="primary"
+        disabled={isPreparing}
+        onClick={handleNext}
+      >
+        {isPreparing
+          ? "Adding your photos…"
+          : photos.length > 0
+            ? "Continue to payment"
+            : "Continue without photos"}
       </Button>
     </div>
   );

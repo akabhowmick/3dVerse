@@ -132,8 +132,12 @@ const sections: LegalSection[] = [
         </p>
         <ul>
           <li>
-            <strong>FormSubmit</strong> delivers what you send through our contact, photo upload and
-            order forms to our email inbox (<a href={thirdPartyPolicies.formSubmit}>privacy policy</a>).
+            <strong>Resend</strong> delivers your order details and photos to our email inbox, and
+            your copy to you (<a href={thirdPartyPolicies.resend}>privacy policy</a>).
+          </li>
+          <li>
+            <strong>FormSubmit</strong> delivers what you send through our contact and photo upload
+            forms to our email inbox, and is our backup for order details (<a href={thirdPartyPolicies.formSubmit}>privacy policy</a>).
           </li>
           <li>
             <strong>Google</strong> hosts the Gmail inbox where those emails arrive, and the Google

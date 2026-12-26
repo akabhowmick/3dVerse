@@ -65,9 +65,9 @@ export function buildOrderEmail({
   return email;
 }
 
-async function postOrderEmail(init: RequestInit): Promise<boolean> {
+async function wasAccepted(url: string, init: RequestInit): Promise<boolean> {
   try {
-    const response = await fetch(orderEmailEndpoint, { method: "POST", ...init });
+    const response = await fetch(url, { method: "POST", ...init });
     if (!response.ok) return false;
     const result = (await response.json()) as { success?: string | boolean };
     return String(result.success) === "true";
@@ -77,24 +77,22 @@ async function postOrderEmail(init: RequestInit): Promise<boolean> {
 }
 
 // Never throws: the customer has already paid, so a failed email must not
-// look like a failed order. If the photos can't be sent, the order details
-// still go on their own.
+// look like a failed order. FormSubmit is the backup, but it reports success
+// without reliably delivering attachments, so it only gets the order details.
 export async function sendOrderEmail(
   email: Record<string, string>,
   photos: File[]
 ): Promise<OrderEmailResult> {
-  if (photos.length > 0) {
-    const body = new FormData();
-    Object.entries(email).forEach(([name, value]) => body.append(name, value));
-    photos.forEach((photo, index) => body.append(`Photo-${index + 1}`, photo, photo.name));
-    // No Content-Type here: the browser has to add the multipart boundary.
-    if (await postOrderEmail({ headers: { Accept: "application/json" }, body })) return "sent";
-  }
+  const body = new FormData();
+  body.append("details", JSON.stringify(email));
+  photos.forEach((photo) => body.append("photos", photo, photo.name));
+  // No Content-Type here: the browser has to add the multipart boundary.
+  if (await wasAccepted("/.netlify/functions/send-order-email", { body })) return "sent";
 
   const details = photos.length
     ? { ...email, Photos: `Could not be attached. Ask the customer for: ${photoNames(photos)}` }
     : email;
-  const sent = await postOrderEmail({
+  const sent = await wasAccepted(orderEmailEndpoint, {
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(details),
   });
