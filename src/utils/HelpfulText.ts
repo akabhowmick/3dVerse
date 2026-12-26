@@ -1,6 +1,6 @@
 const orderPlacement = [
   "Select the product variation that you are purchasing.",
-  "Upload your photo through the provided link or email address. Please make sure to follow any photo guidelines to ensure the best quality print.",
+  "Add your photo at checkout, before you pay. Please make sure to follow any photo guidelines to ensure the best quality print.",
   "To personalize your house with text underneath, please add what you would like personalized in the personalization section. 100-character limit.",
 ];
 
@@ -17,6 +17,7 @@ const photoGuidelines = [
 ];
 
 const howToUploadPhoto = [
+  "The easiest way is to add it at checkout, before you pay.",
   "You can upload it through our Google form --> https://forms.gle/YVNVY2w3wCk7m8gD6",
   "You can also send us the photos by email (print3Dverse@gmail.com) or through Etsy Message.",
   "You can upload it through our website --> https://www.print3Dverse.com/upload-image",

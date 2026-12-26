@@ -33,8 +33,8 @@ const sections: LegalSection[] = [
         <ol>
           <li>You choose a product and options, and pay at checkout.</li>
           <li>
-            You send us your photos or logo along with your order number, through our upload page,
-            by email, or through Etsy.
+            You send us your photos or logo at checkout or, if you don&rsquo;t have them yet,
+            afterwards through our upload page, by email, or through Etsy.
           </li>
           <li>
             We review them, and if they aren&rsquo;t enough to model from, we&rsquo;ll ask for

@@ -8,7 +8,13 @@ interface OrderEmailInput {
   order: string;
   cartItems: Product[];
   summary: CaptureSummary;
+  photos: File[];
+  notes: string;
 }
+
+export type OrderEmailResult = "sent" | "sent-without-photos" | "failed";
+
+const photoNames = (photos: File[]) => photos.map((photo) => photo.name).join(", ");
 
 // What was bought and paid comes from the server's capture summary. The cart
 // only supplies the customer's personalization text, which isn't priced.
@@ -17,6 +23,8 @@ export function buildOrderEmail({
   order,
   cartItems,
   summary,
+  photos,
+  notes,
 }: OrderEmailInput): Record<string, string> {
   const email: Record<string, string> = {
     _template: "table",
@@ -35,6 +43,11 @@ export function buildOrderEmail({
       user.zipCode,
     ].join(", "),
     "Total-Cost": `$${centsToDollarString(summary.totalCents)}`,
+    // Names every photo so the shop can tell if an attachment went missing.
+    Photos: photos.length
+      ? `${photos.length} attached: ${photoNames(photos)}`
+      : "None added at checkout",
+    "Customer-Notes": notes.trim() || "None",
   };
 
   summary.items.forEach((line, index) => {
@@ -52,20 +65,39 @@ export function buildOrderEmail({
   return email;
 }
 
-// Resolves to false rather than throwing: the customer has already paid, so
-// a failed email must never look like a failed order. The review step falls
-// back to a regular form submission.
-export async function sendOrderEmail(email: Record<string, string>): Promise<boolean> {
+async function postOrderEmail(init: RequestInit): Promise<boolean> {
   try {
-    const response = await fetch(orderEmailEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(email),
-    });
+    const response = await fetch(orderEmailEndpoint, { method: "POST", ...init });
     if (!response.ok) return false;
     const result = (await response.json()) as { success?: string | boolean };
     return String(result.success) === "true";
   } catch {
     return false;
   }
+}
+
+// Never throws: the customer has already paid, so a failed email must not
+// look like a failed order. If the photos can't be sent, the order details
+// still go on their own.
+export async function sendOrderEmail(
+  email: Record<string, string>,
+  photos: File[]
+): Promise<OrderEmailResult> {
+  if (photos.length > 0) {
+    const body = new FormData();
+    Object.entries(email).forEach(([name, value]) => body.append(name, value));
+    photos.forEach((photo, index) => body.append(`Photo-${index + 1}`, photo, photo.name));
+    // No Content-Type here: the browser has to add the multipart boundary.
+    if (await postOrderEmail({ headers: { Accept: "application/json" }, body })) return "sent";
+  }
+
+  const details = photos.length
+    ? { ...email, Photos: `Could not be attached. Ask the customer for: ${photoNames(photos)}` }
+    : email;
+  const sent = await postOrderEmail({
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(details),
+  });
+  if (!sent) return "failed";
+  return photos.length ? "sent-without-photos" : "sent";
 }

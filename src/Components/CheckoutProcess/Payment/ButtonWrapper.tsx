@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import Swal from "sweetalert2";
 import type { Product } from "../../../Types/interfaces";
@@ -18,16 +19,17 @@ const ButtonWrapper = ({
   cartItems,
   currency,
   showSpinner,
-  setPaymentSuccess,
   onCaptureSuccess,
 }: {
   cartItems: Product[];
   currency: string;
   showSpinner: boolean;
-  setPaymentSuccess: (value: boolean) => void;
   onCaptureSuccess: (summary: CaptureSummary) => void;
 }) => {
   const [{ isPending }] = usePayPalScriptReducer();
+  // A successful payment moves on and removes this button, which PayPal can
+  // report as an error. That must not tell a paid customer their payment failed.
+  const isPaid = useRef(false);
 
   return (
     <>
@@ -81,8 +83,8 @@ const ButtonWrapper = ({
           }
 
           const summary = (await response.json()) as CaptureSummary;
+          isPaid.current = true;
           onCaptureSuccess(summary);
-          setPaymentSuccess(true);
         }}
         onCancel={() => {
           Swal.fire({
@@ -92,6 +94,7 @@ const ButtonWrapper = ({
           });
         }}
         onError={() => {
+          if (isPaid.current) return;
           showPaymentError();
         }}
       />
