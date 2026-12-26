@@ -20,6 +20,8 @@ export default function Review({ paidOrder }: { paidOrder: PaidOrder }) {
   const { user, order } = useUserContext();
   const { summary, email, photoCount, emailStatus } = paidOrder;
   const orderQuery = `?order=${encodeURIComponent(order)}`;
+  // Only once the team has the order. Before that, leaving the page would lose it.
+  const delivered = emailStatus === "sent" || emailStatus === "sent-without-photos";
 
   return (
     <>
@@ -95,6 +97,22 @@ export default function Review({ paidOrder }: { paidOrder: PaidOrder }) {
         </form>
       )}
 
+      {delivered && (
+        <>
+          <Typography variant="h6" component="h3" sx={{ mt: 2 }}>
+            What happens next
+          </Typography>
+          <ol>
+            <li>We look over your order and photos.</li>
+            <li>We send you a rendering or mock-up to approve.</li>
+            <li>
+              Once you approve it, we make your piece and ship it. See{" "}
+              <Link to="/shipping-returns">production times</Link>.
+            </li>
+          </ol>
+        </>
+      )}
+
       {/* What was bought and paid comes from the capture function's response. */}
       <List disablePadding>
         {summary.items.map((line) => (
@@ -122,6 +140,11 @@ export default function Review({ paidOrder }: { paidOrder: PaidOrder }) {
         {email["Shipping-Address"]}
       </p>
       <p className="checkout-order-number">Order number: {order}</p>
+      {delivered && (
+        <Button component={Link} to="/" fullWidth variant="outlined" color="primary">
+          Back to shop
+        </Button>
+      )}
     </>
   );
 }
