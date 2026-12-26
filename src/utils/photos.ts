@@ -1,6 +1,6 @@
-// FormSubmit accepts up to 10MB per email, all attachments together. Staying
-// under that leaves room for the rest of the message.
-const MAX_TOTAL_MEGABYTES = 9;
+// The separate upload page posts one photo to FormSubmit, which allows 10MB
+// per email. Checkout shrinks large photos before sending them.
+const MAX_MEGABYTES = 9;
 export const MAX_PHOTOS = 5;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg"];
 
@@ -12,8 +12,8 @@ export const photoRequirements = (maxPhotos: number) => [
     label: "Size",
     detail:
       maxPhotos === 1
-        ? `up to ${MAX_TOTAL_MEGABYTES} MB.`
-        : `up to ${maxPhotos} photos, ${MAX_TOTAL_MEGABYTES} MB in total.`,
+        ? `up to ${MAX_MEGABYTES} MB.`
+        : `up to ${maxPhotos} photos, ${MAX_MEGABYTES} MB each.`,
   },
   { label: "Best results", detail: "clear, high-resolution photos, centered and in focus." },
 ];
@@ -25,9 +25,8 @@ export function photoProblem(photos: File[]): string | null {
   if (photos.length > MAX_PHOTOS) {
     return `You can add up to ${MAX_PHOTOS} photos here.`;
   }
-  const totalBytes = photos.reduce((sum, photo) => sum + photo.size, 0);
-  if (totalBytes > MAX_TOTAL_MEGABYTES * 1_000_000) {
-    return `These photos are over ${MAX_TOTAL_MEGABYTES} MB in total. Remove one, or choose smaller versions.`;
+  if (photos.some((photo) => photo.size > MAX_MEGABYTES * 1_000_000)) {
+    return `Each photo can be up to ${MAX_MEGABYTES} MB. Please choose a smaller version.`;
   }
   return null;
 }

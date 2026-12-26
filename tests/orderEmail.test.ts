@@ -64,32 +64,34 @@ test("the order email names the photos and includes the customer's notes", () =>
   expect(build().Photos).toBe("None added at checkout");
 });
 
-type Reply = { success: string; status?: number } | "offline";
-
-const replyWith = (...replies: Reply[]) => {
-  const requests: RequestInit[] = [];
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    requests.push(init);
-    const reply = replies[requests.length - 1];
-    if (reply === "offline") throw new TypeError("offline");
-    return new Response(JSON.stringify({ success: reply.success }), { status: reply.status ?? 200 });
+// "ours" is the site's own function (Resend); "backup" is FormSubmit.
+const services = (working: { ours: boolean; backup: boolean }) => {
+  const requests: { service: "ours" | "backup"; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const service = url.startsWith("/.netlify/functions/") ? "ours" : "backup";
+    requests.push({ service, body: init.body });
+    return new Response(JSON.stringify({ success: String(working[service]) }), {
+      status: working[service] || service === "backup" ? 200 : 502,
+    });
   });
   return requests;
 };
 
 test("sends the photos and the order details in one request", async () => {
-  const requests = replyWith({ success: "true" });
+  const requests = services({ ours: true, backup: true });
 
   expect(await sendOrderEmail(build([photo]), [photo])).toBe("sent");
 
-  expect(requests).toHaveLength(1);
+  expect(requests.map(({ service }) => service)).toEqual(["ours"]);
   const body = requests[0].body as FormData;
-  expect((body.get("Photo-1") as File).name).toBe("front.jpg");
-  expect(body.get("PayPal-Order-ID")).toBe("PAYPAL-1");
+  expect((body.get("photos") as File).name).toBe("front.jpg");
+  expect(JSON.parse(String(body.get("details")))["PayPal-Order-ID"]).toBe("PAYPAL-1");
 });
 
-test("still sends the order details when the photos can't be sent", async () => {
-  const requests = replyWith({ success: "false" }, { success: "true" });
+// The backup has claimed success without delivering attachments, so it is
+// never trusted with photos.
+test("the backup sends the order details and says which photos are missing", async () => {
+  const requests = services({ ours: false, backup: true });
 
   expect(await sendOrderEmail(build([photo]), [photo])).toBe("sent-without-photos");
 
@@ -98,11 +100,19 @@ test("still sends the order details when the photos can't be sent", async () => 
   expect(email.Photos).toBe("Could not be attached. Ask the customer for: front.jpg");
 });
 
-test.each<[string, Reply]>([
-  ["the email service declines the order", { success: "false" }],
-  ["the email service has a server error", { success: "true", status: 500 }],
-  ["the network is down", "offline"],
-])("reports failure when %s", async (_label, reply) => {
-  replyWith(reply, reply);
+test("an order without photos is fully sent by the backup", async () => {
+  services({ ours: false, backup: true });
+  expect(await sendOrderEmail(build(), [])).toBe("sent");
+});
+
+test("reports failure when neither service accepts the order", async () => {
+  services({ ours: false, backup: false });
+  expect(await sendOrderEmail(build(), [])).toBe("failed");
+});
+
+test("reports failure when the network is down", async () => {
+  vi.stubGlobal("fetch", async () => {
+    throw new TypeError("offline");
+  });
   expect(await sendOrderEmail(build(), [])).toBe("failed");
 });

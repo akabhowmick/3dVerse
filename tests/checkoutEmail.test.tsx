@@ -42,7 +42,8 @@ const stubEmail = (...accepted: boolean[]) => {
   const bodies: BodyInit[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     bodies.push(init.body as BodyInit);
-    return new Response(JSON.stringify({ success: String(accepted[bodies.length - 1]) }));
+    const success = accepted[bodies.length - 1];
+    return new Response(JSON.stringify({ success: String(success) }));
   });
   return bodies;
 };
@@ -64,8 +65,8 @@ const startCheckout = () => {
 const addPhoto = (file = new File(["front"], "front.jpg", { type: "image/jpeg" })) =>
   fireEvent.change(screen.getByLabelText(/photos or logo/i), { target: { files: [file] } });
 
-const pay = () => {
-  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+const pay = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: /^continue/i }));
   fireEvent.click(screen.getByText("pay"));
 };
 
@@ -73,18 +74,19 @@ test("photos chosen before paying are sent with the order, with no further click
   const bodies = stubEmail(true);
   startCheckout();
   addPhoto();
-  pay();
+  await screen.findByRole("button", { name: /remove/i });
+  await pay();
 
   await screen.findByRole("heading", { name: /order confirmed/i });
   expect(bodies).toHaveLength(1);
-  expect(((bodies[0] as FormData).get("Photo-1") as File).name).toBe("front.jpg");
+  expect(((bodies[0] as FormData).get("photos") as File).name).toBe("front.jpg");
 });
 
-test("a photo that can't be sent is refused before payment", () => {
+test("a photo that can't be sent is refused before payment", async () => {
   startCheckout();
   addPhoto(new File(["x"], "plans.pdf", { type: "application/pdf" }));
 
-  expect(screen.getByRole("alert").textContent).toMatch(/PNG or JPEG/);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/PNG or JPEG/);
   expect(screen.queryByText("front.jpg")).toBeNull();
 });
 
@@ -101,7 +103,7 @@ test("customers see the allowed file types and sizes before choosing a photo", (
 test("the cart is emptied once the order is paid", async () => {
   stubEmail(true);
   startCheckout();
-  pay();
+  await pay();
 
   await screen.findByRole("heading", { name: /order confirmed/i });
   expect(localStorage.getItem(CART_KEY)).toBeNull();
@@ -112,7 +114,8 @@ test("if the photos fail to send, the customer gets an upload link that knows th
   stubEmail(false, true);
   startCheckout();
   addPhoto();
-  pay();
+  await screen.findByRole("button", { name: /remove/i });
+  await pay();
 
   const link = await screen.findByRole("link", { name: /upload your photos/i });
   expect(link.getAttribute("href")).toMatch(/^\/upload-image\?order=[0-9a-f-]{36}$/);
@@ -121,7 +124,7 @@ test("if the photos fail to send, the customer gets an upload link that knows th
 test("if every email fails, the customer can still send the order details", async () => {
   stubEmail(false, false);
   startCheckout();
-  pay();
+  await pay();
 
   await waitFor(() => screen.getByRole("button", { name: /send my order details/i }));
   const field = document.querySelector<HTMLInputElement>('input[name="PayPal-Order-ID"]');
