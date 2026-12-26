@@ -30,6 +30,7 @@ Copy `.env.example` to `.env` and fill in real values. `.env` is gitignored and 
 | `VITE_PAYPAL_CLIENT_ID` | Browser (Vite) | PayPal client ID for rendering the PayPal buttons. Safe to expose client-side. |
 | `PAYPAL_CLIENT_ID` | Netlify Functions | PayPal REST app client ID, server-side only. |
 | `PAYPAL_SECRET` | Netlify Functions | PayPal REST app secret. Must never be prefixed `VITE_` or referenced anywhere under `src/`. |
+| `RESEND_API_KEY` | Netlify Functions | Resend key with sending access only, for order emails from `orders@print3dverse.com`. The domain must be verified in Resend. Without it, order emails fall back to FormSubmit, without photos. |
 | `PAYPAL_ENV` | Netlify Functions | `sandbox` or `live`. Selects the PayPal API base URL. |
 
 All four must also be set in the Netlify site's dashboard (Site configuration -> Environment variables) before deploying, in addition to the local `.env`.
