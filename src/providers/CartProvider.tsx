@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect, useMemo, createContext, useContext, ReactNode } from "react";
 import { customerChoice, KeyValueStringPairs, Product } from "../Types/interfaces";
-import { findProduct } from "../utils/Products";
+import { products } from "../utils/Products";
 import {
   calculateOrderTotal,
   defaultSkuIdForProduct,
@@ -35,13 +35,13 @@ const isValidCustomerChoices = (value: unknown): value is customerChoice[] =>
 // tampered price (or name/images) in localStorage from ever reaching the
 // cart -- price is always looked up from the shared catalog by skuId, never
 // read from the stored blob directly.
-const rebuildTrustedCartItem = (stored: unknown): Product | null => {
+const rebuildTrustedCartItem = (stored: unknown, catalog: Product[]): Product | null => {
   if (!stored || typeof stored !== "object") return null;
   const { id, quantity, skuId } = stored as { id?: unknown; quantity?: unknown; skuId?: unknown };
   if (typeof id !== "number" || typeof quantity !== "number" || quantity < 1) return null;
   if (typeof skuId !== "string") return null;
 
-  const catalogProduct = findProduct(id);
+  const catalogProduct = catalog.find((product) => product.id === id);
   if (!catalogProduct) return null;
 
   const skuEntry = getCatalogItem(skuId);
@@ -127,7 +127,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const rebuiltItems = parsed
-      .map((item) => rebuildTrustedCartItem(item))
+      .map((item) => rebuildTrustedCartItem(item, products))
       .filter((item): item is Product => item !== null);
 
     setCartItems(rebuiltItems);
@@ -158,7 +158,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const addToCart = (id: number) => {
-    const product = findProduct(id);
+    const product = products.find((product) => product.id === id);
     if (!product || cartItems.find((item) => item.id === id)) return;
 
     const skuId = defaultSkuIdForProduct(String(id));
@@ -174,7 +174,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const removeFromCart = (id: number) => {
-    const originalProduct = findProduct(id);
+    const originalProduct = products.find((product) => product.id === id);
     const updatedCartItems = cartItems.map((item) => {
       if (item.id === id && "customerChoices" in item) {
         delete item.customerChoices;
