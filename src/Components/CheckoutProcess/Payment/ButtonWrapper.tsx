@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import Swal from "sweetalert2";
 import type { Product } from "../../../Types/interfaces";
@@ -12,7 +11,9 @@ const showPaymentError = (text: string = GENERIC_PAYMENT_ERROR) => {
   Swal.fire({ icon: "error", title: "Payment failed", text });
 };
 
-// Custom component to wrap the PayPalButtons and handle currency changes
+// The script options (client id, currency) are set once on PayPalScriptProvider.
+// Resetting them here would load PayPal's script twice, which can leave the
+// page with no button.
 const ButtonWrapper = ({
   cartItems,
   currency,
@@ -26,20 +27,7 @@ const ButtonWrapper = ({
   setPaymentSuccess: (value: boolean) => void;
   onCaptureSuccess: (summary: CaptureSummary) => void;
 }) => {
-  const [{ options, isPending }, dispatch] = usePayPalScriptReducer();
-
-  useEffect(() => {
-    dispatch({
-      type: "resetOptions",
-      value: {
-        ...options,
-        currency: currency,
-      },
-    });
-    // options and dispatch are intentionally omitted: including options would
-    // create an infinite loop, since dispatch("resetOptions") replaces options.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currency, showSpinner]);
+  const [{ isPending }] = usePayPalScriptReducer();
 
   return (
     <>
