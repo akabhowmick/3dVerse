@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { calculateOrderTotal, centsToDollarString } from "../../shared/pricing";
 import { jsonResponse, paypalRequest, type PayPalOrder } from "./_shared/paypal";
+import { isPhoto } from "./_shared/photos";
 
 const SHOP_EMAIL = "print3dverse@gmail.com";
 // print3dverse.com has to be verified in Resend for this sender to work.
@@ -123,11 +124,6 @@ async function readRequest(req: Request) {
   } catch {
     return null;
   }
-}
-
-function isPhoto(bytes: Buffer): boolean {
-  const signature = bytes.subarray(0, 4).toString("hex");
-  return signature.startsWith("ffd8ff") || signature === "89504e47";
 }
 
 const escapeHtml = (text: string) =>

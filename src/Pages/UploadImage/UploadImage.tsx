@@ -1,6 +1,9 @@
 import "../ContactUs/Contact.css";
-import { imageUploadFormId, thankYouPage } from "../../utils/config";
-import { useSearchParams } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { companyEmail } from "../../utils/config";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { preparePhoto } from "../../utils/preparePhoto";
+import { sendForm } from "../../utils/sendForm";
 import { useUserContext } from "../../providers/UserProvider";
 import { PageHero } from "../../Components/PageHero/PageHero";
 import { PhotoRequirements } from "../../Components/PhotoRequirements/PhotoRequirements";
@@ -13,6 +16,23 @@ const photoGuidelines =
 export const UploadImageForm = () => {
   const [searchParams] = useSearchParams();
   const { user } = useUserContext();
+  const navigate = useNavigate();
+  const [status, setStatus] = useState<"idle" | "sending" | "failed">("idle");
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const body = new FormData(event.currentTarget);
+    body.set("form", "upload");
+    setStatus("sending");
+    try {
+      const photo = body.get("photo") as File;
+      body.set("photo", await preparePhoto(photo), photo.name);
+      if (await sendForm(body)) return navigate("/thanks");
+    } catch {
+      // The photo couldn't be read or shrunk.
+    }
+    setStatus("failed");
+  };
 
   // Customers arriving from their order confirmation don't retype anything.
   const knownValues: Record<string, string> = {
@@ -81,13 +101,7 @@ export const UploadImageForm = () => {
           </p>
         </aside>
 
-        <form
-          className="form-card"
-          action={imageUploadFormId}
-          method="POST"
-          encType="multipart/form-data"
-        >
-          <input type="hidden" name="_next" value={thankYouPage} />
+        <form className="form-card" onSubmit={handleSubmit}>
           <input
             type="text"
             name="_honey"
@@ -96,8 +110,6 @@ export const UploadImageForm = () => {
             autoComplete="off"
             aria-hidden="true"
           />
-          <input type="hidden" name="_subject" value="Customization for Print3dVerse order!" />
-          <input type="hidden" name="_template" value="table" />
           <div className="form-grid">
             {contactFormInputs}
             <div className="field form-grid-full">
@@ -117,7 +129,7 @@ export const UploadImageForm = () => {
                 id="Image-for-Customization"
                 className="file-input"
                 type="file"
-                name="Image-for-Customization"
+                name="photo"
                 accept={photoAccept}
                 aria-describedby="image-hint"
                 onChange={(event) => {
@@ -129,9 +141,20 @@ export const UploadImageForm = () => {
               />
             </div>
           </div>
-          <button id="contact-submit-btn" type="submit" className="btn-primary form-submit">
-            Submit to our designers
+          <button
+            id="contact-submit-btn"
+            type="submit"
+            className="btn-primary form-submit"
+            disabled={status === "sending"}
+          >
+            {status === "sending" ? "Sending…" : "Submit to our designers"}
           </button>
+          {status === "failed" && (
+            <p role="alert">
+              Sorry, that didn&rsquo;t send. Please try again, or email{" "}
+              <a href={`mailto:${companyEmail}`}>{companyEmail}</a>.
+            </p>
+          )}
           <p className="policy-note">
             We&rsquo;ll only use these details and your photos to work on your order. See our{" "}
             <a href="/privacy">Privacy Policy</a>.
