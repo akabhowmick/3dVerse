@@ -1,7 +1,19 @@
-import { contactFormId, homePage } from "../../utils/config";
+import { useState, type FormEvent } from "react";
+import { companyEmail } from "../../utils/config";
+import { sendForm } from "../../utils/sendForm";
 import "./Contact.css";
 
 export const ContactForm = () => {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const body = new FormData(event.currentTarget);
+    body.set("form", "contact");
+    setStatus("sending");
+    setStatus((await sendForm(body)) ? "sent" : "failed");
+  };
+
   const contactFormInput: {
     name: string;
     label: string;
@@ -46,8 +58,16 @@ export const ContactForm = () => {
     "Custom",
   ];
 
+  if (status === "sent") {
+    return (
+      <div className="form-card" role="status">
+        <p>Thanks, your message was sent. We&rsquo;ll reply by email.</p>
+      </div>
+    );
+  }
+
   return (
-    <form className="form-card" action={contactFormId} method="POST">
+    <form className="form-card" onSubmit={handleSubmit}>
       <input
         type="text"
         name="_honey"
@@ -56,8 +76,6 @@ export const ContactForm = () => {
         autoComplete="off"
         aria-hidden="true"
       />
-      <input type="hidden" name="_next" value={homePage} />
-      <input type="hidden" name="_subject" value="Inquiry for Print3DVerse!" />
       <div className="form-grid">
         {contactFormInputs}
         <div className="field">
@@ -81,9 +99,20 @@ export const ContactForm = () => {
           />
         </div>
       </div>
-      <button id="contact-submit-btn" type="submit" className="btn-primary form-submit">
-        Send message
+      <button
+        id="contact-submit-btn"
+        type="submit"
+        className="btn-primary form-submit"
+        disabled={status === "sending"}
+      >
+        {status === "sending" ? "Sending…" : "Send message"}
       </button>
+      {status === "failed" && (
+        <p role="alert">
+          Sorry, that didn&rsquo;t send. Please try again, or email{" "}
+          <a href={`mailto:${companyEmail}`}>{companyEmail}</a>.
+        </p>
+      )}
       <p className="policy-note">
         We&rsquo;ll only use these details to reply to you. See our{" "}
         <a href="/privacy">Privacy Policy</a>.

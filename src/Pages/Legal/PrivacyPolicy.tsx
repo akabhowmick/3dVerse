@@ -4,7 +4,8 @@ import { companyEmail } from "../../utils/config";
 import { thirdPartyPolicies } from "../../utils/legal";
 
 // Every statement here should stay true to what the code actually does:
-// the three FormSubmit forms (contact, photo upload, order review), the
+// the contact and photo upload forms (Netlify Function and Resend), the
+// FormSubmit backup for order details, the
 // PayPal checkout via Netlify Functions, the localStorage cart, and no
 // analytics or tracking scripts. Update this page if any of that changes.
 const email = <a href={`mailto:${companyEmail}`}>{companyEmail}</a>;
@@ -132,12 +133,12 @@ const sections: LegalSection[] = [
         </p>
         <ul>
           <li>
-            <strong>Resend</strong> delivers your order details and photos to our email inbox, and
-            your copy to you (<a href={thirdPartyPolicies.resend}>privacy policy</a>).
+            <strong>Resend</strong> delivers your order details and photos, and what you send
+            through our contact and photo upload forms, to our email inbox, plus your order copy to
+            you (<a href={thirdPartyPolicies.resend}>privacy policy</a>).
           </li>
           <li>
-            <strong>FormSubmit</strong> delivers what you send through our contact and photo upload
-            forms to our email inbox, and is our backup for order details (<a href={thirdPartyPolicies.formSubmit}>privacy policy</a>).
+            <strong>FormSubmit</strong> is our backup for delivering order details (<a href={thirdPartyPolicies.formSubmit}>privacy policy</a>).
           </li>
           <li>
             <strong>Google</strong> hosts the Gmail inbox where those emails arrive, and the Google
