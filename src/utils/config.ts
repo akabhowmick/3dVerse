@@ -8,3 +8,4 @@ export const orderEmailEndpoint = `https://formsubmit.co/ajax/${companyEmail}`;
 
 // Website Links
 export const uploadImagePage = "https://print3dverse.com/upload-image";
+export const etsyReviewsPage = "https://www.etsy.com/shop/Print3DverseShop#reviews";

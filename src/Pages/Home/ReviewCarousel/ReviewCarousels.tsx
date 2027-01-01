@@ -1,6 +1,7 @@
 import "./ReviewCarousels.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reviewTexts } from "../../../utils/HelpfulText";
+import { etsyReviewsPage } from "../../../utils/config";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
@@ -41,7 +42,7 @@ export const ReviewCarousel = () => {
       <div className="section">
         <div className="section-head">
           <div>
-            <p className="kicker">Reviews</p>
+            <p className="kicker">Selected reviews</p>
             <h2 id="reviews-title" className="section-title">
               What customers say
             </h2>
@@ -94,13 +95,17 @@ export const ReviewCarousel = () => {
                   </span>
                   <div>
                     <p className="review-name">{review.name}</p>
-                    <p className="review-date">{review.date}</p>
+                    <p className="review-date">{review.date} on Etsy</p>
                   </div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
+
+        <a className="text-link review-source" href={etsyReviewsPage}>
+          All reviews on Etsy <span aria-hidden="true">&rarr;</span>
+        </a>
       </div>
     </section>
   );
