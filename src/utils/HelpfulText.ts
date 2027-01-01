@@ -50,47 +50,47 @@ export const initialUserValues = {
   zipCode: "",
 };
 
+// The six newest 4- and 5-star reviews on our Etsy shop as of Jan 1, 2027,
+// copied word for word (typos included), newest first. Never edit the wording.
+// This is a selection, so the carousel says so and links to every review.
 export const reviewTexts = [
   {
-    name: "Molly",
-    date: "Dec 28, 2023",
-    review:
-      "Our order turned out amazing and our shipping was expedited by the store owner to get to us in time. Would definitely recommend - it is such a special keepsake for my mom!",
-    id: 2,
-  },
-  {
-    name: "Cheyenne",
-    date: "Mar 15, 2024",
-    review: "Great price and product.",
+    name: "Ashir",
+    date: "Nov 25, 2026",
+    review: "Great product. Love the details that we're put into it. Light The Beam!",
     id: 1,
   },
   {
-    name: "Alexa",
-    date: "Aug 25, 2022",
-    review:
-      "Seller communicated very well throughout the entire process and made sure I gave the ok to everything before making it. Turned out just the way I imagined! There was a little bit of product build up at the end of the design, but other than that, I absolutely love it. Can't wait to give it to my boyfriend for his birthday!",
-    id: 5,
+    name: "Ryan",
+    date: "Nov 29, 2025",
+    review: "VERY RESPONSIVE! A ,CLASS ACT!",
+    id: 2,
   },
   {
-    name: "Eddie",
-    date: "Sep 2, 2022",
-    review:
-      "This is awesome to show off my cards on the page! The detail is amazing! Glad to have found such a great source!",
-    id: 6,
-  },
-  {
-    name: "Jaclyn",
-    date: "Nov 13, 2023",
-    review:
-      "Couldn't be happier! I was worried that my idea wouldn't fit, but they were able to work with me to get exactly what I wanted. Thank you for being patient and working hard to make this perfect",
+    name: "Etsy buyer",
+    date: "Feb 14, 2025",
+    review: "Great detail, had 3 houses done",
     id: 3,
   },
   {
-    name: "Tyler",
-    date: "Dec 8, 2023",
+    name: "Frank",
+    date: "Dec 16, 2024",
     review:
-      "The communication and overall customer service experience was outstanding. Christian was incredibly accommodating in helping me with an issue and went above and beyond to get it resolved. Great product very happy. Thank you",
+      "Always great customer service. Christian is devoted to making sure the customer is satisfied with the end product.",
     id: 4,
+  },
+  {
+    name: "Frank",
+    date: "Sep 20, 2024",
+    review:
+      "Another quality building from Christian. He gets me the product that I need every time..! Well done...! Thanks..!!",
+    id: 5,
+  },
+  {
+    name: "Pamala",
+    date: "Aug 14, 2024",
+    review: "* Easy to work with * Great communication * On time * Fair price * Quality product",
+    id: 6,
   },
 ];
 

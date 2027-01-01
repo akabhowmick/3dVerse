@@ -120,6 +120,10 @@
   font-size: 0.9rem;
 }
 
+.review-source {
+  margin-top: 2rem;
+}
+
 @media (max-width: 56.25em) {
   .review-card {
     flex-basis: calc((100% - var(--gap)) / 2);
